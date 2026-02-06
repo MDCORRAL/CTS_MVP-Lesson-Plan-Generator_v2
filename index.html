@@ -1,64 +1,855 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Digital Futures | UCLA CTS</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Charter:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f1f5f9;
-      color: #1e293b;
-    }
-    .doc-font {
-      font-family: 'Merriweather', serif;
-    }
-    .serif-title {
-      font-family: 'Charter', 'Merriweather', serif;
-    }
-    @media print {
-      .no-print { display: none !important; }
-      .print-only { display: block !important; }
-      body { background-color: white !important; }
-      .lesson-page { 
-        box-shadow: none !important; 
-        border: none !important; 
-        padding: 0 !important; 
-        margin: 0 !important;
-        width: 100% !important;
-      }
-    }
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-  </style>
-<script type="importmap">
-{
-  "imports": {
-    "react/": "https://esm.sh/react@^19.2.4/",
-    "react": "https://esm.sh/react@^19.2.4",
-    "lucide-react": "https://esm.sh/lucide-react@^0.563.0",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
-    "@google/genai": "https://esm.sh/@google/genai@^1.38.0"
-  }
-}
-</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Futures: Lesson Plan Generator | UCLA CTS & CDPH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-print-color-adjust: exact;
+        }
+
+        /* Branding Colors */
+        .bg-ucla-blue { background-color: #2774AE; }
+        .bg-ucla-gold { background-color: #FFD100; }
+        .bg-ucla-dark { background-color: #003B5C; }
+        
+        .text-ucla-blue { color: #2774AE; }
+        .text-ucla-gold { color: #FFD100; }
+        .text-ucla-dark { color: #003B5C; }
+        
+        .border-ucla-blue { border-color: #2774AE; }
+        .border-ucla-gold { border-color: #FFD100; }
+
+        /* Typography */
+        .doc-font { font-family: 'Merriweather', serif; }
+        .sans-font { font-family: 'Inter', sans-serif; }
+
+        /* Script Tags for Lesson Plan */
+        .script-do { 
+            color: #2774AE; 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            font-size: 0.70rem; 
+            letter-spacing: 0.05em; 
+            background: #eef6fc;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 6px;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+        .script-say { 
+            color: #D68100; 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            font-size: 0.70rem; 
+            letter-spacing: 0.05em; 
+            background: #fff8e1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 6px;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        /* Loader */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #2774AE;
+            width: 16px;
+            height: 16px;
+            -webkit-animation: spin 1s linear infinite; /* Safari */
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
-<body>
-  <div id="root"></div>
+<body class="flex flex-col min-h-screen text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex flex-col">
+                    <h1 class="text-xl font-bold text-ucla-dark leading-tight">Digital Futures</h1>
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">UCLA Center for the Transformation of Schools & CDPH Office of School Health</p>
+                </div>
+                <div class="flex items-center gap-2">
+                   <span class="px-3 py-1 rounded-full bg-blue-100 text-ucla-blue text-xs font-semibold border border-blue-200">v4.8 Core Standards</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- LEFT COLUMN: Controls -->
+            <div class="lg:col-span-4 space-y-6 sidebar">
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-5 h-5 text-ucla-blue"></i> Lesson Configuration
+                    </h2>
+
+                    <form id="generator-form" class="space-y-5">
+                        
+                        <!-- 1. Pillar Selection -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">1. Select Pillar</label>
+                            <select id="pillar-select" class="w-full rounded-md border-gray-300 border p-2 focus:ring-2 focus:ring-ucla-blue focus:outline-none transition-all">
+                                <option value="p1">Pillar 1: Protection & Habits</option>
+                                <option value="p2">Pillar 2: Self & Feelings</option>
+                                <option value="p3">Pillar 3: Relationships</option>
+                                <option value="p4">Pillar 4: Systems</option>
+                                <option value="p5">Pillar 5: Agency & Action</option>
+                            </select>
+                            <p id="pillar-desc" class="text-xs text-gray-500 mt-1">Focus: Healthy boundaries, sleep, and privacy.</p>
+
+                            <!-- Transparency Toggle -->
+                            <div class="mt-2">
+                                <button type="button" id="toggle-source-btn" class="text-xs text-ucla-blue font-medium flex items-center hover:underline">
+                                    <i data-lucide="eye" class="w-3 h-3 mr-1"></i> View/Edit Research Context
+                                </button>
+                                <div id="source-context-container" class="hidden mt-2">
+                                    <textarea id="source-context-text" rows="6" class="w-full text-xs p-2 border border-gray-300 rounded bg-gray-50 focus:bg-white focus:ring-1 focus:ring-ucla-blue"></textarea>
+                                    <p class="text-[10px] text-gray-400 mt-1">Extracted from Digital Futures framework documents.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Topic Selection -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">2. Select Topic</label>
+                            <select id="topic-select" class="w-full rounded-md border-gray-300 border p-2 focus:ring-2 focus:ring-ucla-blue focus:outline-none">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+
+                        <!-- 3. Grade Selection -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">3. Select Grade Level</label>
+                            <select id="grade-select" class="w-full rounded-md border-gray-300 border p-2 focus:ring-2 focus:ring-ucla-blue focus:outline-none">
+                                <optgroup label="Elementary Module (TK-5)">
+                                    <option value="tk">Transitional Kindergarten (TK)</option>
+                                    <option value="k">Kindergarten</option>
+                                    <option value="1">Grade 1</option>
+                                    <option value="2">Grade 2</option>
+                                    <option value="3">Grade 3</option>
+                                    <option value="4">Grade 4</option>
+                                    <option value="5">Grade 5</option>
+                                </optgroup>
+                                <optgroup label="Middle School Module (6-8)">
+                                    <option value="6">Grade 6</option>
+                                    <option value="7">Grade 7</option>
+                                    <option value="8">Grade 8</option>
+                                </optgroup>
+                                <optgroup label="High School Module (9-12)">
+                                    <option value="9">Grade 9</option>
+                                    <option value="10">Grade 10</option>
+                                    <option value="11">Grade 11</option>
+                                    <option value="12">Grade 12</option>
+                                </optgroup>
+                            </select>
+                            <p class="text-xs text-gray-500 mt-1">Determines developmental stage & module.</p>
+                        </div>
+
+                        <!-- 4. Duration -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">4. Duration</label>
+                            <div class="flex gap-2">
+                                <button type="button" class="duration-btn flex-1 bg-ucla-blue text-white py-2 rounded text-sm font-medium border border-ucla-blue" data-value="20">20 min</button>
+                                <button type="button" class="duration-btn flex-1 bg-white text-gray-700 py-2 rounded text-sm font-medium border border-gray-300 hover:bg-gray-50" data-value="30">30 min</button>
+                                <button type="button" class="duration-btn flex-1 bg-white text-gray-700 py-2 rounded text-sm font-medium border border-gray-300 hover:bg-gray-50" data-value="45">45 min</button>
+                            </div>
+                            <input type="hidden" id="duration-input" value="20">
+                        </div>
+
+                        <button type="button" id="generate-btn" class="w-full bg-ucla-gold text-ucla-dark font-bold py-3 px-4 rounded shadow-md hover:bg-yellow-400 transition-colors flex items-center justify-center gap-2 mt-4">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i> Generate Lesson Plan
+                        </button>
+                    </form>
+                </div>
+
+                <!-- AI Enhancement Section -->
+                <div id="ai-tools-container" class="bg-gradient-to-br from-purple-50 to-blue-50 rounded-xl shadow-sm p-6 border border-purple-100 hidden">
+                    <h2 class="text-lg font-semibold text-purple-900 mb-2 flex items-center gap-2">
+                        <i data-lucide="wand-2" class="w-5 h-5 text-purple-600"></i> AI Remix
+                    </h2>
+                    <p class="text-xs text-purple-700 mb-4">Adapt this lesson for specific interests or needs.</p>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-purple-800 mb-1">Theme / Interest</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="remix-topic" placeholder="e.g. Minecraft, Soccer, Nature" class="w-full rounded-md border-purple-200 border p-2 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                                <button type="button" id="remix-btn" class="bg-purple-600 text-white px-3 py-2 rounded-md font-medium text-sm hover:bg-purple-700 transition flex items-center gap-1 min-w-[80px] justify-center">
+                                    Remix
+                                </button>
+                            </div>
+                            
+                            <!-- Accessibility Toggle -->
+                            <div class="flex items-start gap-2 mt-3 p-2 bg-purple-100/50 rounded border border-purple-200">
+                                <input type="checkbox" id="accessibility-check" class="mt-1 w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500">
+                                <label for="accessibility-check" class="text-xs text-purple-800 leading-tight">
+                                    <span class="font-bold">Adapt for Inclusive Learning (SpEd/UDL)</span><br>
+                                    <span class="opacity-80">Add sensory supports & cognitive scaffolding.</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: Output -->
+            <div class="lg:col-span-8">
+                <!-- Action Bar -->
+                <div class="action-bar flex flex-col sm:flex-row justify-between items-center mb-4 gap-3">
+                    <h2 class="text-lg font-semibold text-gray-900">Lesson Preview</h2>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button id="regenerate-btn" class="flex-1 sm:flex-none flex items-center justify-center gap-1 bg-white border border-gray-300 text-purple-700 font-medium px-3 py-2 rounded text-sm hover:bg-purple-50 transition shadow-sm hidden">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Regenerate
+                        </button>
+                        <button id="parent-email-btn" class="hidden sm:flex-none flex items-center justify-center gap-1 bg-white border border-purple-300 text-purple-700 px-3 py-2 rounded text-sm hover:bg-purple-50 transition shadow-sm">
+                            <i data-lucide="mail" class="w-4 h-4"></i> Parent Email
+                        </button>
+                        <button onclick="downloadDoc()" class="flex-1 sm:flex-none flex items-center justify-center gap-1 bg-white border border-blue-300 text-blue-700 px-3 py-2 rounded text-sm hover:bg-blue-50 transition shadow-sm">
+                            <i data-lucide="file-down" class="w-4 h-4"></i> Doc
+                        </button>
+                        <button onclick="printLesson()" class="flex-1 sm:flex-none flex items-center justify-center gap-1 bg-ucla-dark text-white px-3 py-2 rounded text-sm hover:bg-gray-800 transition shadow-sm">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Print/PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- The Document -->
+                <div id="lesson-output" class="bg-white rounded-xl shadow-lg border border-gray-200 min-h-[800px] p-8 md:p-12 relative">
+                    
+                    <!-- Empty State -->
+                    <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8">
+                        <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                            <i data-lucide="book-open" class="w-10 h-10 text-ucla-blue opacity-50"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">Curriculum Builder</h3>
+                        <p class="text-gray-500 max-w-md mt-2 text-sm">Select a Pillar, Topic, and Grade to generate a research-based, developmentally appropriate lesson plan.</p>
+                    </div>
+
+                    <!-- Live Content -->
+                    <div id="plan-content" class="hidden">
+                        
+                        <!-- Header Section -->
+                        <div class="border-b-4 border-ucla-gold pb-6 mb-8">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Digital Futures Curriculum • <span id="plan-pillar">Pillar 1</span></div>
+                                    <h1 id="plan-title" class="text-3xl md:text-4xl font-bold text-ucla-dark doc-font mb-2">Topic Title</h1>
+                                    <div class="flex flex-wrap items-center gap-3 text-sm font-medium text-gray-700">
+                                        <span class="bg-gray-100 px-2 py-1 rounded">Grade: <span id="plan-grade">1</span></span>
+                                        <span class="bg-gray-100 px-2 py-1 rounded">Time: <span id="plan-duration">20</span> mins</span>
+                                        <span class="bg-gray-100 px-2 py-1 rounded">Module: <span id="plan-module">Elementary</span></span>
+                                    </div>
+                                </div>
+                                <!-- Logo placeholder for print -->
+                                <div class="hidden text-right" id="print-logo">
+                                    <div class="text-lg font-bold text-ucla-blue">UCLA CTS</div>
+                                    <div class="text-xs text-gray-400">CDPH Office of School Health</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Objectives & Evidence Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                            <!-- Objective -->
+                            <div class="bg-blue-50 p-6 rounded-lg border border-blue-100">
+                                <h3 class="text-sm font-bold text-ucla-blue uppercase tracking-wide mb-2 flex items-center gap-2">
+                                    <i data-lucide="target" class="w-4 h-4"></i> Learning Objective
+                                </h3>
+                                <p id="plan-objective" class="text-gray-800 leading-relaxed doc-font">Students will be able to...</p>
+                            </div>
+
+                            <!-- Evidence Base (NotebookLM Integration) -->
+                            <div class="bg-purple-50 p-6 rounded-lg border border-purple-100">
+                                <h3 class="text-sm font-bold text-purple-700 uppercase tracking-wide mb-2 flex items-center gap-2">
+                                    <i data-lucide="book-open-check" class="w-4 h-4"></i> Research Rationale
+                                </h3>
+                                <p id="plan-evidence" class="text-sm text-gray-800 leading-relaxed italic">
+                                    <!-- Populated by JS -->
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Materials & Standards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                             <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                                <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wide mb-2 flex items-center gap-2">
+                                    <i data-lucide="package" class="w-4 h-4"></i> Materials Checklist
+                                </h3>
+                                <ul id="plan-materials" class="text-sm text-gray-800 space-y-2 mb-4">
+                                    <!-- Populated by JS -->
+                                </ul>
+                                <div class="mt-4 pt-4 border-t border-gray-200">
+                                    <h4 class="text-xs font-bold text-gray-500 uppercase mb-1">Home Alternatives (No-Prep):</h4>
+                                    <p id="plan-alternatives" class="text-sm text-gray-600 italic">If you don't have these, use...</p>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 border border-gray-200 rounded-lg bg-white">
+                                <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide mb-2 flex items-center gap-2">
+                                    <i data-lucide="book-check" class="w-4 h-4 text-ucla-gold"></i> CA Standards & Competencies
+                                </h3>
+                                <div id="plan-standards" class="font-mono leading-relaxed">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lesson Flow -->
+                        <div class="space-y-8">
+                            
+                            <!-- 1. Hook -->
+                            <div class="relative pl-8 border-l-2 border-ucla-gold">
+                                <div class="absolute -left-3 top-0 w-6 h-6 rounded-full bg-ucla-gold text-ucla-dark font-bold flex items-center justify-center text-xs">1</div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="text-lg font-bold text-gray-900">Spark Engagement (The Hook) <span class="text-sm font-normal text-gray-500">~5 mins</span></h3>
+                                    <span id="ai-badge-hook" class="hidden bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded-full border border-purple-200 font-bold uppercase tracking-wider">Remixed</span>
+                                </div>
+                                <p id="plan-hook-desc" class="text-gray-700 mb-4 doc-font">Description...</p>
+                                
+                                <div class="bg-white border-l-4 border-ucla-blue p-4 shadow-sm">
+                                    <p class="text-xs font-bold text-ucla-blue uppercase mb-1">Facilitator Script (Say This):</p>
+                                    <p id="plan-hook-script" class="text-gray-800 italic font-medium doc-font text-lg">"..."</p>
+                                </div>
+                            </div>
+
+                            <!-- 2. Core Activity -->
+                            <div class="relative pl-8 border-l-2 border-ucla-gold">
+                                <div class="absolute -left-3 top-0 w-6 h-6 rounded-full bg-ucla-gold text-ucla-dark font-bold flex items-center justify-center text-xs">2</div>
+                                <h3 class="text-lg font-bold text-gray-900 mb-2">Core Activity</h3>
+                                <div id="plan-activity-steps" class="space-y-4 text-gray-800 doc-font leading-relaxed text-sm">
+                                    <!-- Steps -->
+                                </div>
+                            </div>
+
+                            <!-- 3. Discussion -->
+                            <div class="relative pl-8 border-l-2 border-gray-300">
+                                <div class="absolute -left-3 top-0 w-6 h-6 rounded-full bg-gray-200 text-gray-600 font-bold flex items-center justify-center text-xs">3</div>
+                                <h3 class="text-lg font-bold text-gray-900 mb-2">Reflect & Connect</h3>
+                                <ul id="plan-discussion" class="list-disc list-outside ml-4 space-y-2 text-gray-800 doc-font text-sm">
+                                    <li>Question 1</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Footer Tips -->
+                        <div class="mt-12 pt-6 border-t border-gray-200">
+                            <div class="bg-yellow-50 rounded-xl p-5 border border-yellow-100">
+                                <h4 class="text-xs font-bold text-ucla-dark mb-2 flex items-center gap-2 uppercase tracking-wide">
+                                    <i data-lucide="lightbulb" class="w-4 h-4 text-ucla-gold"></i> Facilitator Guide
+                                </h4>
+                                <div id="plan-tips" class="text-sm text-gray-700 leading-relaxed doc-font">
+                                    Developmental note...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AI Parent Note Section -->
+                        <div id="parent-note-section" class="hidden mt-8 pt-6 border-t-2 border-dashed border-gray-300">
+                            <h3 class="text-lg font-bold text-purple-900 mb-4 flex items-center gap-2">
+                                <i data-lucide="mail" class="w-5 h-5"></i> Parent Communication Draft
+                            </h3>
+                            <div class="bg-purple-50 p-6 rounded-lg border border-purple-100">
+                                <p class="text-xs font-bold text-purple-700 uppercase mb-2">Subject: Digital Futures Update</p>
+                                <div id="parent-note-content" class="text-gray-800 text-sm whitespace-pre-line doc-font leading-relaxed">
+                                    <!-- Content -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Citation Footer -->
+                        <div class="mt-8 text-[10px] text-gray-400 text-center border-t border-gray-100 pt-4">
+                            Generated by the Digital Futures Lesson Plan Generator | UCLA Center for the Transformation of Schools | CDPH Office of School Health
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- INITIALIZATION ---
+        if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+
+        // --- GEMINI API CONFIGURATION ---
+        const apiKey = ""; 
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // --- EVIDENCE DATABASE (Extracted from User's NotebookLM Files) ---
+        const evidenceBase = {
+            "p1": "According to the 'Digital Futures Curriculum Framework' (UCLA CTS, 2026) and the 'CDPH Digital Wellness Pillars Rationale', this lesson addresses Pillar 1: Protection & Habits. Research from the CDC (2025) and the Surgeon General's Advisory (2023) indicates that high non-schoolwork screen time (>4hrs/day) correlates with sleep disruption and anxiety. This lesson aligns with CA AB 3216 (Phone-Free Schools Act) by teaching students to respect device-free zones and build healthy routines.",
+            "p2": "Targeting Pillar 2: Self & Feelings, this lesson shifts from a 'deficit model' to 'holistic well-being' (Gui et al., 2025). It supports students in recognizing 'proximal harms' (digital stress) vs. 'proximal benefits' (connection). It aligns with the Surgeon General's 2023 Advisory by building emotional regulation skills to manage social comparison and body image pressures.",
+            "p3": "Aligned with Pillar 3: Relationships. The 'Handbook of Children and Screens' (2025) and 'The Alongside Digital Wellness Program' study emphasize that empathy-based interventions outperform restriction-only approaches. This lesson fosters 'Upstander' behavior to mitigate cyberbullying, a key focus of CA Education Code related to school safety.",
+            "p4": "Addressing Pillar 4: Systems (The Attention Economy). Drawing from 'Algorithms & the Attention Economy' (UNH Pressbooks), students learn how platforms are designed to maximize engagement. It builds 'Algorithmic Awareness' to restore student agency against persuasive design, distinguishing between 'user needs' and 'platform goals'.",
+            "p5": "Aligned with Pillar 5: Agency & Action. As defined in 'Global Democratic Digital Citizenship' (Hughes et al., 2024), true citizenship requires participation. This lesson empowers students to use digital tools for civic good, meeting ISTE standards for 'Digital Citizen' and 'Global Collaborator' by moving beyond safety to active leadership."
+        };
+
+        // --- CA COMMON CORE STANDARDS DATABASE ---
+        const caStandards = {
+            "tk": "CA.CCSS.ELA-Literacy.SL.K.1a: Follow agreed-upon rules for discussions.",
+            "k": "CA.CCSS.ELA-Literacy.SL.K.6: Speak audibly and express thoughts, feelings, and ideas clearly.",
+            "1": "CA.CCSS.ELA-Literacy.SL.1.1: Participate in collaborative conversations with diverse partners.",
+            "2": "CA.CCSS.ELA-Literacy.W.2.8: Recall information from experiences to answer a question.",
+            "3": "CA.CCSS.ELA-Literacy.SL.3.1d: Explain their own ideas and understanding in light of the discussion.",
+            "4": "CA.CCSS.ELA-Literacy.RI.4.7: Interpret information presented visually, orally, or quantitatively.",
+            "5": "CA.CCSS.ELA-Literacy.W.5.9: Draw evidence from literary or informational texts to support analysis.",
+            "6": "CA.CCSS.ELA-Literacy.SL.6.2: Interpret information presented in diverse media and formats.",
+            "7": "CA.CCSS.ELA-Literacy.RI.7.8: Trace and evaluate the argument and specific claims in a text.",
+            "8": "CA.CCSS.ELA-Literacy.SL.8.1: Engage effectively in a range of collaborative discussions.",
+            "9": "CA.CCSS.ELA-Literacy.W.9-10.6: Use technology to produce, publish, and update individual or shared writing products.",
+            "10": "CA.CCSS.ELA-Literacy.SL.9-10.2: Integrate multiple sources of information presented in diverse media or formats.",
+            "11": "CA.CCSS.ELA-Literacy.RI.11-12.7: Integrate and evaluate multiple sources of information presented in different media.",
+            "12": "CA.CCSS.ELA-Literacy.W.11-12.8: Gather relevant information from multiple authoritative print and digital sources."
+        };
+
+        // --- DATA STRUCTURE ---
+        const pillarInfo = {
+            "p1": { name: "Protection & Habits", desc: "Sleep, boundaries, and physical health." },
+            "p2": { name: "Self & Feelings", desc: "Identity, emotions, and self-esteem." },
+            "p3": { name: "Relationships", desc: "Empathy, cyberbullying, and conflict." },
+            "p4": { name: "Systems", desc: "Algorithms, ads, and the attention economy." },
+            "p5": { name: "Agency & Action", desc: "Digital citizenship and leadership." }
+        };
+
+        // Topics associated with Pillars (Filtered by Grade logic in code)
+        const topicsDatabase = {
+            "p1": [
+                { id: "sleep", title: "Sleep & Screen Balance", minGrade: 0 },
+                { id: "privacy", title: "My Private Data Bubble", minGrade: 0 },
+                { id: "boundaries", title: "Setting Tech Boundaries", minGrade: 3 },
+                { id: "safety", title: "Safe Searching", minGrade: 0 },
+                { id: "balance", title: "Stop & Swap: Balanced Play", minGrade: 0 }
+            ],
+            "p2": [
+                { id: "emotions", title: "Red Flag Feelings", minGrade: 0 },
+                { id: "identity", title: "My Digital Avatar", minGrade: 3 },
+                { id: "fomo", title: "FOMO & Comparison", minGrade: 6 },
+                { id: "validation", title: "Likes & Self-Worth", minGrade: 6 },
+                { id: "bodyimage", title: "Digital Body Image", minGrade: 6 }
+            ],
+            "p3": [
+                { id: "kindness", title: "Digital Kindness", minGrade: 0 },
+                { id: "conflict", title: "Resolving Online Arguments", minGrade: 6 },
+                { id: "upstander", title: "Be an Upstander", minGrade: 3 },
+                { id: "deepfakes", title: "Trust & Deepfakes", minGrade: 6 }
+            ],
+            "p4": [
+                { id: "ads", title: "Spotting the Ad", minGrade: 1 },
+                { id: "algo", title: "The Algorithm & Me", minGrade: 6 },
+                { id: "design", title: "Persuasive Design Tricks", minGrade: 4 },
+                { id: "bias", title: "AI & Bias", minGrade: 8 }
+            ],
+            "p5": [
+                { id: "citizen", title: "Being a Digital Leader", minGrade: 3 },
+                { id: "create", title: "Creating vs. Consuming", minGrade: 2 },
+                { id: "activism", title: "Digital Activism", minGrade: 9 },
+                { id: "footprint", title: "Positive Digital Footprint", minGrade: 6 }
+            ]
+        };
+
+        function getGradeNumber(g) {
+            if (g === 'tk') return -1;
+            if (g === 'k') return 0;
+            return parseInt(g);
+        }
+
+        // --- API HANDLERS ---
+        async function callGemini(prompt) {
+            const requestBody = { contents: [{ parts: [{ text: prompt }] }] };
+            const delays = [1000, 2000, 4000];
+            for (let i = 0; i <= delays.length; i++) {
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestBody)
+                    });
+                    if (!response.ok) { if (i < delays.length) { await new Promise(r => setTimeout(r, delays[i])); continue; } throw new Error(response.statusText); }
+                    const data = await response.json();
+                    return data.candidates[0].content.parts[0].text;
+                } catch (error) { if (i === delays.length) throw error; }
+            }
+        }
+
+        // --- Robust JSON Parser ---
+        function parseGeminiResponse(text) {
+            const markdownRegex = /```json\s*([\s\S]*?)\s*```/;
+            let match = text.match(markdownRegex);
+            let jsonString = match ? match[1] : text;
+
+            if (!match) {
+                const startIndex = text.indexOf('{');
+                const endIndex = text.lastIndexOf('}');
+                if (startIndex !== -1 && endIndex !== -1) {
+                    jsonString = text.substring(startIndex, endIndex + 1);
+                }
+            }
+            try {
+                return JSON.parse(jsonString);
+            } catch (e) {
+                console.error("JSON Error. Raw text:", text);
+                return { error: true, raw: text };
+            }
+        }
+
+        // --- FORMATTERS ---
+        function formatText(text) {
+            if (typeof text !== 'string') return "";
+            let formatted = text.replace(/^\s*[-*]\s+/gm, "• "); 
+            formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"); 
+            formatted = formatted.replace(/\n/g, "<br>");
+            return formatted;
+        }
+
+        function formatStep(stepText) {
+            if(!stepText) return "";
+            let formatted = String(stepText);
+            
+            if (!formatted.includes("script-do") && !formatted.includes("script-say")) {
+                formatted = formatted.replace(/DO:/i, "<span class='script-do'>DO:</span>");
+                formatted = formatted.replace(/SAY:/i, "<br><span class='script-say'>SAY:</span>");
+                formatted = formatted.replace(/(Step \d+:?)/i, "<strong>$1</strong>");
+            }
+            return formatted;
+        }
+
+        // --- MAIN LOGIC ---
+        const els = {
+            pillar: document.getElementById('pillar-select'),
+            grade: document.getElementById('grade-select'),
+            topic: document.getElementById('topic-select'),
+            durationInput: document.getElementById('duration-input'),
+            durationBtns: document.querySelectorAll('.duration-btn'),
+            generateBtn: document.getElementById('generate-btn'),
+            regenerateBtn: document.getElementById('regenerate-btn'),
+            remixBtn: document.getElementById('remix-btn'),
+            parentBtn: document.getElementById('parent-email-btn'),
+            sourceBtn: document.getElementById('toggle-source-btn'),
+            sourceContainer: document.getElementById('source-context-container'),
+            sourceText: document.getElementById('source-context-text'),
+            pillarDesc: document.getElementById('pillar-desc')
+        };
+
+        // Update Module Logic based on Grade
+        function getModuleFromGrade(gradeVal) {
+            const g = getGradeNumber(gradeVal);
+            if (g <= 5) return "Elementary (TK-5)";
+            if (g <= 8) return "Middle School (6-8)";
+            return "High School (9-12)";
+        }
+
+        function updateTopics() {
+            const pVal = els.pillar.value;
+            els.sourceText.value = evidenceBase[pVal]; // Update evidence
+            
+            // Show all topics for pillar (simplified to allow user choice, can add grade filter if strictly needed)
+            const topics = topicsDatabase[pVal] || [];
+            
+            els.topic.innerHTML = '';
+            topics.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                opt.innerText = t.title;
+                els.topic.appendChild(opt);
+            });
+            
+            els.pillarDesc.innerText = pillarInfo[pVal].desc;
+        }
+
+        async function generateLesson() {
+            const btn = els.generateBtn;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<span class="loader mr-2"></span> Generating...`;
+            btn.disabled = true;
+
+            const pVal = els.pillar.value;
+            const gVal = els.grade.value;
+            const dVal = els.durationInput.value;
+            const evidence = els.sourceText.value;
+            const topicName = els.topic.options[els.topic.selectedIndex].text;
+            const moduleName = getModuleFromGrade(gVal); // Auto-derive module
+            
+            // Use the embedded standard as the core
+            const coreStd = caStandards[gVal] || "CA Common Core Standards";
+
+            const prompt = `
+                Role: Expert K-12 Digital Futures Curriculum Designer.
+                Task: Create a scripted lesson plan aligned with California Standards.
+                Topic: "${topicName}"
+                Grade: "${gVal}" (Module: ${moduleName})
+                Pillar: "${pillarInfo[pVal].name}"
+                Duration: ${dVal} min
+                Evidence Base: "${evidence}"
+                Core Standard (ANCHOR): "${coreStd}"
+
+                Output JSON ONLY:
+                {
+                    "objective": "string",
+                    "materials": ["string", "string"],
+                    "alternatives": "string",
+                    "hook_desc": "string",
+                    "hook_script": "string",
+                    "activity_steps": ["Step 1 text...", "Step 2 text..."],
+                    "discussion": ["Q1", "Q2"],
+                    "tips": "string",
+                    "aligned_competencies": ["Competency 1", "Competency 2"] 
+                }
+                Note: "aligned_competencies" should be 2-3 additional CA Health Education Standards, Model School Library Standards, or ISTE competencies that complement the Core Standard. Use plain text for steps (DO: / SAY:).
+            `;
+
+            try {
+                const response = await callGemini(prompt);
+                const content = parseGeminiResponse(response);
+                if (content.error) throw new Error("Parse Failed");
+
+                // Render
+                document.getElementById('plan-pillar').innerText = pillarInfo[pVal].name;
+                document.getElementById('plan-title').innerText = topicName;
+                document.getElementById('plan-grade').innerText = els.grade.options[els.grade.selectedIndex].text;
+                document.getElementById('plan-duration').innerText = dVal;
+                document.getElementById('plan-module').innerText = moduleName;
+                
+                document.getElementById('plan-objective').innerText = content.objective;
+                document.getElementById('plan-evidence').innerText = evidence;
+                
+                // Standards Rendering
+                const stdContainer = document.getElementById('plan-standards');
+                stdContainer.innerHTML = '';
+
+                // 1. The Fixed Core Standard
+                const coreEl = document.createElement('div');
+                coreEl.className = "mb-3 pb-3 border-b border-gray-100";
+                coreEl.innerHTML = `
+                    <div class="text-[10px] uppercase tracking-wider font-bold text-ucla-blue mb-1">Primary Standard (CA CCSS)</div>
+                    <div class="text-sm font-semibold text-gray-900">${coreStd}</div>
+                `;
+                stdContainer.appendChild(coreEl);
+
+                // 2. The AI Aligned Competencies
+                if (content.aligned_competencies && content.aligned_competencies.length > 0) {
+                     const compEl = document.createElement('div');
+                     compEl.innerHTML = `<div class="text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Aligned Competencies</div>`;
+                     const ul = document.createElement('ul');
+                     ul.className = "space-y-1 list-disc list-inside text-xs text-gray-600";
+                     content.aligned_competencies.forEach(c => {
+                         const li = document.createElement('li');
+                         li.innerText = c;
+                         ul.appendChild(li);
+                     });
+                     compEl.appendChild(ul);
+                     stdContainer.appendChild(compEl);
+                }
+
+                // Lists
+                const matList = document.getElementById('plan-materials');
+                matList.innerHTML = '';
+                content.materials.forEach(m => {
+                    const li = document.createElement('li');
+                    li.className = "flex items-start gap-2";
+                    li.innerHTML = `<span class="mt-1.5 w-1.5 h-1.5 bg-ucla-blue rounded-full flex-shrink-0"></span><span>${m}</span>`;
+                    matList.appendChild(li);
+                });
+                document.getElementById('plan-alternatives').innerText = content.alternatives;
+
+                // Hook
+                document.getElementById('plan-hook-desc').innerText = content.hook_desc;
+                document.getElementById('plan-hook-script').innerText = `"${content.hook_script}"`;
+
+                // Activity (Robust)
+                const actList = document.getElementById('plan-activity-steps');
+                actList.innerHTML = '';
+                let steps = Array.isArray(content.activity_steps) ? content.activity_steps : [content.activity_steps];
+                steps.forEach(s => {
+                    const p = document.createElement('p');
+                    p.className = "mb-4 p-3 bg-gray-50 rounded border border-gray-100 text-sm leading-relaxed";
+                    p.innerHTML = formatStep(s);
+                    actList.appendChild(p);
+                });
+
+                // Discussion
+                const discList = document.getElementById('plan-discussion');
+                discList.innerHTML = '';
+                if(content.discussion) {
+                    content.discussion.forEach(q => {
+                        const li = document.createElement('li');
+                        li.innerText = q;
+                        discList.appendChild(li);
+                    });
+                }
+
+                document.getElementById('plan-tips').innerHTML = formatText(content.tips);
+
+                // UI
+                document.getElementById('empty-state').classList.add('hidden');
+                document.getElementById('plan-content').classList.remove('hidden');
+                document.getElementById('ai-tools-container').classList.remove('hidden');
+                document.getElementById('parent-email-btn').classList.remove('hidden');
+                document.getElementById('parent-email-btn').classList.add('flex');
+                document.getElementById('regenerate-btn').classList.remove('hidden');
+                document.getElementById('regenerate-btn').classList.add('flex');
+
+                if(window.innerWidth < 1024) document.getElementById('lesson-output').scrollIntoView({behavior: 'smooth'});
+
+            } catch (e) {
+                console.error(e);
+                alert("Generation failed. Please try again.");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function remixLesson() {
+            const theme = document.getElementById('remix-topic').value || "General Interest";
+            const isAccessible = document.getElementById('accessibility-check').checked;
+            const btn = document.getElementById('remix-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Remixing...";
+            btn.disabled = true;
+
+            const currentTitle = document.getElementById('plan-title').innerText;
+            const currentGrade = document.getElementById('plan-grade').innerText;
+            const evidence = document.getElementById('source-context-text').value;
+
+            let prompt = `
+                Context: K-12 Digital Futures Curriculum Designer.
+                Task: Remix lesson "${currentTitle}" for Grade ${currentGrade}.
+                Theme: ${theme}. Inclusive/UDL: ${isAccessible}.
+                Evidence: "${evidence}"
+                
+                Requirements:
+                1. Hook: Use theme.
+                2. Core Activity: 3 steps. Plain text (DO: / SAY:).
+                3. Facilitator Guide: ${isAccessible ? "EXPLICITLY explain specific UDL/Accessibility strategies used." : "Standard tips."}
+                
+                JSON ONLY: { "hook_desc": "", "hook_script": "", "activity_steps": ["..."], "tips": "" }
+            `;
+
+            try {
+                const response = await callGemini(prompt);
+                const data = parseGeminiResponse(response);
+                if (data.error) throw new Error("Parse Failed");
+
+                document.getElementById('plan-hook-desc').innerText = data.hook_desc;
+                document.getElementById('plan-hook-script').innerText = `"${data.hook_script}"`;
+                
+                const actList = document.getElementById('plan-activity-steps');
+                actList.innerHTML = '';
+                
+                // --- ROBUST ACTIVITY STEP PARSING ---
+                // Check for multiple possible key names or string formats
+                let rawSteps = data.activity_steps || data.steps || data.activity || data.core_activity;
+                let steps = [];
+
+                if (Array.isArray(rawSteps)) {
+                    steps = rawSteps;
+                } else if (typeof rawSteps === 'string') {
+                    // Fallback: Split string by newlines or "Step" keyword
+                    steps = rawSteps.split(/\n(?=Step)/).filter(s => s.trim().length > 0);
+                    if (steps.length === 0) steps = [rawSteps]; // Keep as single block if split fails
+                } else {
+                    steps = ["Activity content could not be generated. Please try again."];
+                }
+
+                steps.forEach(s => {
+                    const p = document.createElement('p');
+                    p.className = "mb-4 p-3 bg-purple-50 rounded border border-purple-100 text-sm leading-relaxed";
+                    p.innerHTML = formatStep(s);
+                    actList.appendChild(p);
+                });
+                // ------------------------------------
+
+                let tipsContent = formatText(data.tips);
+                if (isAccessible) tipsContent = `<strong class="text-purple-700 block mb-2">♿ UDL & Accessibility Strategy:</strong>` + tipsContent;
+                document.getElementById('plan-tips').innerHTML = tipsContent;
+                document.getElementById('ai-badge-hook').classList.remove('hidden');
+
+            } catch (e) { console.error(e); alert("Remix failed."); } 
+            finally { btn.innerText = originalText; btn.disabled = false; }
+        }
+        
+        async function draftParentEmail() {
+             const btn = document.getElementById('parent-email-btn');
+             const originalText = btn.innerHTML;
+             btn.innerHTML = `<span class="loader"></span> Generating...`;
+             const currentTitle = document.getElementById('plan-title').innerText;
+             const prompt = `Write a short parent email about the Digital Futures lesson: ${currentTitle}. Include a dinner table question. Plain text.`;
+             try {
+                 const response = await callGemini(prompt);
+                 document.getElementById('parent-note-content').innerText = response;
+                 document.getElementById('parent-note-section').classList.remove('hidden');
+                 document.getElementById('parent-note-section').scrollIntoView({ behavior: 'smooth' });
+             } catch (e) { alert("Failed."); } finally { btn.innerHTML = originalText; }
+        }
+
+        // Setup
+        els.sourceBtn.addEventListener('click', () => els.sourceContainer.classList.toggle('hidden'));
+        els.durationBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.durationBtns.forEach(b => { b.classList.remove('bg-ucla-blue', 'text-white'); b.classList.add('bg-white', 'text-gray-600'); });
+                btn.classList.remove('bg-white', 'text-gray-600'); btn.classList.add('bg-ucla-blue', 'text-white');
+                els.durationInput.value = btn.dataset.value;
+            });
+        });
+        
+        els.pillar.addEventListener('change', updateTopics);
+        els.generateBtn.addEventListener('click', generateLesson);
+        els.regenerateBtn.addEventListener('click', generateLesson);
+        els.remixBtn.addEventListener('click', remixLesson);
+        els.parentBtn.addEventListener('click', draftParentEmail);
+
+        updateTopics(); // Init
+
+        // Print & Download Helpers
+        function printLesson() {
+            const content = document.getElementById('lesson-output').innerHTML;
+            const printWindow = window.open('', '', 'height=600,width=800');
+            printWindow.document.write('<html><head><title>Lesson Plan</title><style>body { font-family: serif; padding: 40px; } .hidden { display: none; } #print-logo { display: block !important; text-align: right; margin-bottom: 20px; }</style></head><body>');
+            printWindow.document.write(content);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+        }
+
+        function downloadDoc() {
+            const content = document.getElementById('lesson-output');
+            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent("<html><body>" + content.innerHTML + "</body></html>");
+            const fileDownload = document.createElement("a");
+            document.body.appendChild(fileDownload);
+            fileDownload.href = source;
+            fileDownload.download = 'digital_futures_lesson.doc';
+            fileDownload.click();
+            document.body.removeChild(fileDownload);
+        }
+    </script>
 </body>
 </html>
